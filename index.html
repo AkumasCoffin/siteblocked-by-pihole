@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Blocked by Pi-hole</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{--bg:#0f1115;--panel:#151823;--text:#e6e9ef;--muted:#a7adc2;--accent:#7c5cff;--border:#212535}
+    *{box-sizing:border-box}html,body{height:100%}
+    body{margin:0;display:grid;place-items:center;background:var(--bg);color:var(--text);
+         font:15px/1.5 system-ui,Segoe UI,Inter,Arial,sans-serif;padding:22px}
+    .card{width:min(720px,100%);background:var(--panel);border:1px solid var(--border);
+          border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+    h1{margin:0 0 8px;font-size:22px} p{margin:8px 0;color:var(--muted)}
+    .row{display:grid;grid-template-columns:140px 1fr;gap:8px;padding:6px 0;border-top:1px dashed var(--border)}
+    .row:first-of-type{border-top:none} .k{color:var(--muted)}
+    code,.v{background:#0d1017;border:1px solid var(--border);padding:6px 8px;border-radius:10px;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .btn{cursor:pointer;border:1px solid var(--border);background:#0f1220;color:var(--text);padding:10px 14px;border-radius:12px;text-decoration:none}
+    .primary{background:var(--accent);border-color:#6d51ea}
+    .footer{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>🚫 This site was blocked by Pi-hole</h1>
+    <p>Your network-wide blocker prevented this request.</p>
+
+    <div id="details"></div>
+
+    <div class="actions">
+      <button class="btn" id="back">Go Back</button>
+      <button class="btn primary" id="retry">Try Again</button>
+      <button class="btn" id="copy">Copy details</button>
+    </div>
+
+    <p class="footer">Timestamp: <span id="ts"></span></p>
+  </main>
+
+  <script>
+    // Pi-hole (IP mode) keeps the original Host header, so we can read it.
+    const q = new URLSearchParams(location.search);
+    const guessHost = location.hostname || '(unknown)';
+    const host = q.get('host') || q.get('domain') || guessHost;
+    const url  = q.get('url') || (location.protocol + '//' + host + location.pathname);
+    const rule = q.get('rule') || '(gravity/adlist)';
+    const src  = q.get('source') || 'Pi-hole';
+    const reason = q.get('reason') || 'blocked';
+
+    const rows = [
+      ['Host', host],
+      ['URL', url],
+      ['Reason', reason],
+      ['Rule/List', rule],
+      ['Source', src]
+    ];
+    const details = document.getElementById('details');
+    rows.forEach(([k,v],i)=>{
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = `<div class="k">${k}</div><div class="v" title="${escapeHtml(String(v))}">${escapeHtml(String(v))}</div>`;
+      details.appendChild(row);
+    });
+
+    document.getElementById('back').onclick = () => history.length > 1 ? history.back() : location.href='/';
+    document.getElementById('retry').onclick = () => location.href = url;
+    document.getElementById('copy').onclick = () => {
+      const payload = {host,url,reason,rule,source:src,timestamp:new Date().toISOString()};
+      navigator.clipboard?.writeText(JSON.stringify(payload,null,2));
+    };
+    document.getElementById('ts').textContent = new Date().toLocaleString();
+
+    function escapeHtml(s){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+  </script>
+</body>
+</html>
